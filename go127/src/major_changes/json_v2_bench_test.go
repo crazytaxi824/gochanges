@@ -26,8 +26,8 @@ type User struct {
 
 var testUser = User{
 	ID:     123456789,
-	Name:   "Ray",
-	Email:  "ray@example.com",
+	Name:   "Kay",
+	Email:  "kay@example.com",
 	Active: true,
 	Age:    43,
 	Score:  98.75,
