@@ -14,14 +14,14 @@ import (
 	"local/src/crypto"
 )
 
-type aes struct {
+type cipher struct {
 	Algorithm string `json:"algo"`
-	CipherHex string `json:"cipher"`
+	HexStr    string `json:"hex"`
 }
 
 type record struct {
 	Argon2id *crypto.Argon2Env `json:"argon2id"`
-	AES      aes               `json:"aes"`
+	Cipher   cipher            `json:"cipher"`
 }
 
 func (r record) String() string {
@@ -61,9 +61,9 @@ func Argon2AESEncrypt(password, plainBytes []byte, params *crypto.Argon2Params, 
 
 	r := record{
 		Argon2id: env,
-		AES: aes{
+		Cipher: cipher{
 			Algorithm: algo,
-			CipherHex: hex.EncodeToString(cipherBytes),
+			HexStr:    hex.EncodeToString(cipherBytes),
 		},
 	}
 
@@ -82,13 +82,13 @@ func Argon2AESDecrypt(password []byte, rec *record, fmtSize int) ([]byte, error)
 	}
 
 	// 密文
-	cipherBytes, err := hex.DecodeString(rec.AES.CipherHex)
+	cipherBytes, err := hex.DecodeString(rec.Cipher.HexStr)
 	if err != nil {
 		return nil, err
 	}
 
 	var plaintext []byte
-	switch rec.AES.Algorithm {
+	switch rec.Cipher.Algorithm {
 	case "GCM":
 		plaintext, err = crypto.AESGCMDecrypt(cipherBytes, key)
 	case "CTR":
@@ -96,7 +96,7 @@ func Argon2AESDecrypt(password []byte, rec *record, fmtSize int) ([]byte, error)
 	case "CBC":
 		plaintext, err = crypto.AESCBCDecrypt(cipherBytes, key)
 	default:
-		return nil, fmt.Errorf("algo error: %s", rec.AES.Algorithm)
+		return nil, fmt.Errorf("algo error: %s", rec.Cipher.Algorithm)
 	}
 	if err != nil {
 		return nil, err
@@ -129,7 +129,7 @@ func TestArgon2AESEncrypt(t *testing.T) {
 
 func TestArgon2AESDecrypt(t *testing.T) {
 	password := []byte("password")
-	je := `{"argon2id":{"version":19,"memory":262144,"time":16,"threads":4,"key_len":32,"salt":"527404a60f1c5580742d610262dec624"},"aes":{"algo":"CTR","cipher":"9e282c7c42bdab28182a7ee2961ef205b201e186c2dc75e22e2bc84b15fb3037595c926c090a4f046462fe6998c0c194b6f82a02c4438667b04492bbc4c60bba36eae5fee6ff2eac3f9c576118d43f5163363d05febf0893f9dc907ef6e14ef85cda2309e23868afec43e4fb1d42427315f5bd9557820a2571ec4bacc6951ef55da62d3c0001e4e0312c4a2a0341"}}`
+	je := `{"argon2id":{"version":19,"memory":262144,"time":16,"threads":4,"key_len":32,"salt":"527404a60f1c5580742d610262dec624"},"cipher":{"algo":"CTR","hex":"9e282c7c42bdab28182a7ee2961ef205b201e186c2dc75e22e2bc84b15fb3037595c926c090a4f046462fe6998c0c194b6f82a02c4438667b04492bbc4c60bba36eae5fee6ff2eac3f9c576118d43f5163363d05febf0893f9dc907ef6e14ef85cda2309e23868afec43e4fb1d42427315f5bd9557820a2571ec4bacc6951ef55da62d3c0001e4e0312c4a2a0341"}}`
 	fSize := 6
 
 	var rec record
