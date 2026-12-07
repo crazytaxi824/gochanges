@@ -1,6 +1,8 @@
+// FIPS 203
 // mlkem 是一种后量子密码学算法, 主要用于密钥封装和交换. 类似 Diffie-Hellman.
 // Diffie-Hellman 和 mlkem 都不能防止 MIM 攻击.
 // 数据加密工作交给 XChaCha20 / AES 等对称加密算法.
+// 设计中每次新建立连接会重新生成一次 shared key.
 
 package crypto_test
 
