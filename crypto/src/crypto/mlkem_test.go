@@ -1,57 +1,60 @@
-// mlkem 是一种后量子密码学算法，主要用于密钥封装和交换。类似 Diffie-Hellman.
+// mlkem 是一种后量子密码学算法, 主要用于密钥封装和交换. 类似 Diffie-Hellman.
 // Diffie-Hellman 和 mlkem 都不能防止 MIM 攻击.
+// 数据加密工作交给 XChaCha20 / AES 等对称加密算法.
 
 package crypto_test
 
 import (
 	"bytes"
 	"crypto/mlkem"
-	"encoding/hex"
 	"testing"
 )
 
 func TestMlkem(t *testing.T) {
-	// Alice
-	secretKey, err := mlkem.GenerateKey768()
+	// Alice 生成私钥
+	secretKeyA, err := mlkem.GenerateKey1024() // OR GenerateKey768()
 	if err != nil {
-		t.Log(err)
+		t.Error(err)
 		return
 	}
 
 	// 生成 public key, 仅凭公钥 public key, 无法恢复出 shared key.
-	pkByte := secretKey.EncapsulationKey().Bytes()
-	t.Log(len(pkByte)) // 1184
+	pubkeyBytes := secretKeyA.EncapsulationKey().Bytes()
 
 	// give public key to Bob
 
 	// Bob
-	// get public key
-	pk, err := mlkem.NewEncapsulationKey768(pkByte)
+	// 通过 pubkey bytes 还原出 public key.
+	pubkey, err := mlkem.NewEncapsulationKey1024(pubkeyBytes)
 	if err != nil {
-		t.Log(err)
+		t.Error(err)
 		return
 	}
-	if !bytes.Equal(pkByte, pk.Bytes()) {
-		t.Error("pk bytes not Equal")
+	if !bytes.Equal(pubkeyBytes, pubkey.Bytes()) {
+		t.Error("pubkeys are not Equal")
+		return
 	}
 
-	// 通过 public key 生成 cipher, 和 shared key.
-	// 就算 cipher 也泄漏了, 同样无法恢复出 shared key.
-	sharedKeyB, cipher := pk.Encapsulate()
-	// t.Log(hex.EncodeToString(cipher))
-	t.Log(len(cipher)) // 1088
+	// 通过 public key 生成 ciphertext, 和 shared key.
+	// ciphertext 设计目的就是在不安全 (公网, 明文, 受监控) 信道上公开传输.
+	sharedKeyB, ciphertext := pubkey.Encapsulate()
+	t.Logf("ciphertext: %d", len(ciphertext))
+	t.Logf("sharedKeyB: %d", len(sharedKeyB))
 
 	// return cipher to Alice
 
 	// Alice
 	// 通过 cipher 生成 shared key.
-	sharedKeyA, err := secretKey.Decapsulate(cipher)
+	sharedKeyA, err := secretKeyA.Decapsulate(ciphertext)
 	if err != nil {
-		t.Log(err)
+		t.Error(err)
 		return
 	}
+	t.Logf("sharedKeyA: %d", len(sharedKeyA))
 
 	// shared key 一样, 使用对称加密.
-	t.Log(hex.EncodeToString(sharedKeyB))
-	t.Log(hex.EncodeToString(sharedKeyA))
+	if !bytes.Equal(sharedKeyA, sharedKeyB) {
+		t.Error("shared Key are not Equal")
+		return
+	}
 }
