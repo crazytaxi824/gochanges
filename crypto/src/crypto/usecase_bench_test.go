@@ -25,14 +25,14 @@ func usecase(t ITesting, password, plain_orig []byte, algo string) {
 
 	fSize := 6
 
-	rec, err := Argon2AESEncrypt(password, plain_orig, params, algo, fSize)
+	rec, err := Argon2SymmetricEncrypt(password, plain_orig, params, algo, fSize)
 	if err != nil {
 		t.Error(err)
 		return
 	}
 
 	// 解密
-	plain_dec, err := Argon2AESDecrypt(password, rec, fSize)
+	plain_dec, err := Argon2SymmetricDecrypt(password, rec, fSize)
 	if err != nil {
 		t.Error(err)
 		return

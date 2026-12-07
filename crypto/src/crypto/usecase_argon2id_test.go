@@ -32,7 +32,7 @@ func (r record) String() string {
 	return string(je)
 }
 
-func Argon2AESEncrypt(password, plainBytes []byte, params *crypto.Argon2Params, algo string, fmtSize int) (*record, error) {
+func Argon2SymmetricEncrypt(password, plainBytes []byte, params *crypto.Argon2Params, algo string, fmtSize int) (*record, error) {
 	key, env, err := crypto.Argon2id(password, params, nil)
 	if err != nil {
 		return nil, err
@@ -52,6 +52,9 @@ func Argon2AESEncrypt(password, plainBytes []byte, params *crypto.Argon2Params, 
 		cipherBytes, err = crypto.AESCTREncrypt(enc, key)
 	case "CBC":
 		cipherBytes, err = crypto.AESCBCEncrypt(enc, key)
+	case "XChaCha20":
+		cipherBytes, err = crypto.Xchacha20XOREncrypt(enc, key)
+
 	default:
 		return nil, fmt.Errorf("algo error: %s", algo)
 	}
@@ -70,7 +73,7 @@ func Argon2AESEncrypt(password, plainBytes []byte, params *crypto.Argon2Params, 
 	return &r, nil
 }
 
-func Argon2AESDecrypt(password []byte, rec *record, fmtSize int) ([]byte, error) {
+func Argon2SymmetricDecrypt(password []byte, rec *record, fmtSize int) ([]byte, error) {
 	salt, err := hex.DecodeString(rec.Argon2id.SaltHex)
 	if err != nil {
 		return nil, err
@@ -95,6 +98,9 @@ func Argon2AESDecrypt(password []byte, rec *record, fmtSize int) ([]byte, error)
 		plaintext, err = crypto.AESCTRDecrypt(cipherBytes, key)
 	case "CBC":
 		plaintext, err = crypto.AESCBCDecrypt(cipherBytes, key)
+	case "XChaCha20":
+		plaintext, err = crypto.Xchacha20XORDecrypt(cipherBytes, key)
+
 	default:
 		return nil, fmt.Errorf("algo error: %s", rec.Cipher.Algorithm)
 	}
@@ -107,8 +113,8 @@ func Argon2AESDecrypt(password []byte, rec *record, fmtSize int) ([]byte, error)
 
 func TestArgon2AESEncrypt(t *testing.T) {
 	password := []byte("password")
-	plaintext := []byte("this is a AES test!!!")
-	algo := "CTR"
+	plaintext := []byte("this is a Symmetric Crypto test!!!")
+	algo := "XChaCha20"
 	fSize := 6
 
 	params := &crypto.Argon2Params{
@@ -118,7 +124,7 @@ func TestArgon2AESEncrypt(t *testing.T) {
 		KeyLen:  32, // key 长度, 如果要配合 AES 则需要使用 16|24|32
 	}
 
-	r, err := Argon2AESEncrypt(password, plaintext, params, algo, fSize)
+	r, err := Argon2SymmetricEncrypt(password, plaintext, params, algo, fSize)
 	if err != nil {
 		t.Error(err)
 		return
@@ -129,7 +135,7 @@ func TestArgon2AESEncrypt(t *testing.T) {
 
 func TestArgon2AESDecrypt(t *testing.T) {
 	password := []byte("password")
-	je := `{"argon2id":{"version":19,"memory":262144,"time":16,"threads":4,"key_len":32,"salt":"527404a60f1c5580742d610262dec624"},"cipher":{"algo":"CTR","hex":"9e282c7c42bdab28182a7ee2961ef205b201e186c2dc75e22e2bc84b15fb3037595c926c090a4f046462fe6998c0c194b6f82a02c4438667b04492bbc4c60bba36eae5fee6ff2eac3f9c576118d43f5163363d05febf0893f9dc907ef6e14ef85cda2309e23868afec43e4fb1d42427315f5bd9557820a2571ec4bacc6951ef55da62d3c0001e4e0312c4a2a0341"}}`
+	je := `{"argon2id":{"version":19,"memory":262144,"time":16,"threads":4,"key_len":32,"salt":"4caac55a386d2d11ee19cfd2d26dd6bc"},"cipher":{"algo":"XChaCha20","hex":"04370afbcb2b748b25a9b8a2856ddc208ceac8b8a1b0c7ffb35bbf677c8434f30536101935d4a6d02bfc93d3423c73e06a4706807a760844750f58c61a0d2aa68ce1a696cb3bb4edbac3a2f7e69a516b0563dcb49ad9405450703f5e2cf56e7a2fc16c12ee4c1ba27d32779e4ae4204559a640aeb3b87ebdd1b5d755edb2e5ed590bce50eed251290658c6aedb6bfef9ccb9b504ddbe8d83f0c43208036ffedd10595ad488cc6d3d33d192b4bdb3cdfd4755bdd5f0e6328bc27138f5437473a304e9e0d9843d19c367b8b8d2ee69ea44cb37433ff1094f507ba99de6d8b8bd1679091bab45"}}`
 	fSize := 6
 
 	var rec record
@@ -139,7 +145,7 @@ func TestArgon2AESDecrypt(t *testing.T) {
 		return
 	}
 
-	plaintext, err := Argon2AESDecrypt(password, &rec, fSize)
+	plaintext, err := Argon2SymmetricDecrypt(password, &rec, fSize)
 	if err != nil {
 		t.Error(err)
 		return
