@@ -105,3 +105,32 @@ func Chacha20XOR(key, payload, nonce []byte) (dst, newNonce []byte, err error) {
 
 	return ciphertext, newNonce, nil
 }
+
+func Xchacha20XOREncrypt(key, plaintext []byte) (dst, nonce []byte, err error) {
+	nonce = make([]byte, chacha20.NonceSizeX)
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, nil, err
+	}
+
+	cipher, err := chacha20.NewUnauthenticatedCipher(key, nonce)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	dst = make([]byte, len(plaintext))
+	cipher.XORKeyStream(dst, plaintext)
+
+	return dst, nonce, nil
+}
+
+func Xchacha20XORDecrypt(key, ciphertext, nonce []byte) (dst []byte, err error) {
+	cipher, err := chacha20.NewUnauthenticatedCipher(key, nonce)
+	if err != nil {
+		return nil, err
+	}
+
+	dst = make([]byte, len(ciphertext))
+	cipher.XORKeyStream(dst, ciphertext)
+
+	return dst, nil
+}

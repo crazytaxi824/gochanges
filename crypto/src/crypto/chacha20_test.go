@@ -68,3 +68,32 @@ func TestChacha20XOR(t *testing.T) {
 		t.Error("not Equal")
 	}
 }
+
+func TestXchacha20XOR(t *testing.T) {
+	plaintext := []byte("hello world")
+
+	key := make([]byte, chacha20poly1305.KeySize)
+	if _, err := rand.Read(key); err != nil {
+		t.Error(err)
+		return
+	}
+
+	ciphertext, nonce, err := Xchacha20XOREncrypt(key, plaintext)
+	if err != nil {
+		t.Error(err)
+		return
+	}
+
+	t.Log(string(ciphertext))
+	t.Log(hex.EncodeToString(ciphertext))
+
+	r, err := Xchacha20XORDecrypt(key, ciphertext, nonce)
+	if err != nil {
+		t.Error(err)
+		return
+	}
+
+	if !bytes.Equal(plaintext, r) {
+		t.Error("not Equal")
+	}
+}
