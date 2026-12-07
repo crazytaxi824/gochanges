@@ -4,15 +4,15 @@ import (
 	"bytes"
 	"crypto/rand"
 	"fmt"
-	"io"
 	mrand "math/rand/v2"
 	"slices"
 	"testing"
 )
 
+// 随机填充 ASCII 0~127 字符
 func randBytes(size int) ([]byte, error) {
 	randByts := make([]byte, size)
-	_, err := io.ReadFull(rand.Reader, randByts)
+	_, err := rand.Read(randByts)
 	if err != nil {
 		return nil, err
 	}
