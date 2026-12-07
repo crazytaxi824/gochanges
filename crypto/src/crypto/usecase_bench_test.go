@@ -15,7 +15,7 @@ type ITesting interface {
 	Errorf(string, ...any)
 }
 
-func usecase(t ITesting, password, plain_orig []byte, algo string) {
+func usecase(t ITesting, password, plain_orig []byte, algo Algorithm) {
 	params := &crypto.Argon2Params{
 		Memory:  64, // KB, 减少计算量
 		Time:    16, // iterations
@@ -46,34 +46,38 @@ func usecase(t ITesting, password, plain_orig []byte, algo string) {
 
 func BenchmarkUsercase(b *testing.B) {
 	var (
-		GCM int
-		CTR int
-		CBC int
+		GCM     int
+		CTR     int
+		CBC     int
+		XChaCha int
 	)
 
 	for b.Loop() {
 		password, _ := crypto.RandomBytes(rand.IntN(12) + 6)
 		plain_byts, _ := crypto.RandomBytes(rand.IntN(107) + 1)
 
-		algoInt := rand.UintN(100) % 3
-		var algoStr string
+		algoInt := rand.UintN(100) % 4
+		var algo Algorithm
 		switch algoInt {
 		case 0:
 			GCM += 1
-			algoStr = "GCM"
+			algo = AESGCM
 		case 1:
 			CTR += 1
-			algoStr = "CTR"
+			algo = AESCTR
 		case 2:
 			CBC += 1
-			algoStr = "CBC"
+			algo = AESCBC
+		case 3:
+			XChaCha += 1
+			algo = XChaCha20
 		default:
 			b.Errorf("algo error: %d", algoInt)
 			return
 		}
 
-		usecase(b, password, plain_byts, algoStr)
+		usecase(b, password, plain_byts, algo)
 	}
 	b.ReportAllocs() // go test -benchmem
-	b.Logf("GCM: %d, CTR: %d, CBC: %d", GCM, CTR, CBC)
+	b.Logf("GCM: %d, CTR: %d, CBC: %d, XChaCha: %d", GCM, CTR, CBC, XChaCha)
 }
