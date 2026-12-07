@@ -23,6 +23,7 @@ func randBytes(size int) ([]byte, error) {
 	return randByts, nil
 }
 
+// 最后返回格式 [ prefix, v, prefix, v, ... suffix ]
 func Encode(data []byte, fmtSize int) ([]byte, error) {
 	if fmtSize < 3 {
 		return nil, fmt.Errorf("size is too small: %d", fmtSize)
@@ -35,6 +36,7 @@ func Encode(data []byte, fmtSize int) ([]byte, error) {
 			return nil, err
 		}
 
+		// format: []byte{ prefix + v }
 		res = slices.Concat(res, prefix, []byte{v})
 	}
 
