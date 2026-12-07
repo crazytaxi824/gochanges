@@ -78,7 +78,7 @@ func TestXchacha20XOR(t *testing.T) {
 		return
 	}
 
-	ciphertext, nonce, err := Xchacha20XOREncrypt(key, plaintext)
+	ciphertext, err := Xchacha20XOREncrypt(plaintext, key)
 	if err != nil {
 		t.Error(err)
 		return
@@ -87,7 +87,7 @@ func TestXchacha20XOR(t *testing.T) {
 	t.Log(string(ciphertext))
 	t.Log(hex.EncodeToString(ciphertext))
 
-	r, err := Xchacha20XORDecrypt(key, ciphertext, nonce)
+	r, err := Xchacha20XORDecrypt(ciphertext, key)
 	if err != nil {
 		t.Error(err)
 		return

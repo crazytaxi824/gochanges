@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"slices"
 
 	"golang.org/x/crypto/chacha20"
 	"golang.org/x/crypto/chacha20poly1305"
@@ -106,31 +107,33 @@ func Chacha20XOR(key, payload, nonce []byte) (dst, newNonce []byte, err error) {
 	return ciphertext, newNonce, nil
 }
 
-func Xchacha20XOREncrypt(key, plaintext []byte) (dst, nonce []byte, err error) {
-	nonce = make([]byte, chacha20.NonceSizeX)
+func Xchacha20XOREncrypt(plaintext, key []byte) ([]byte, error) {
+	nonce := make([]byte, chacha20.NonceSizeX)
 	if _, err := rand.Read(nonce); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	cipher, err := chacha20.NewUnauthenticatedCipher(key, nonce)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	dst = make([]byte, len(plaintext))
-	cipher.XORKeyStream(dst, plaintext)
-
-	return dst, nonce, nil
-}
-
-func Xchacha20XORDecrypt(key, ciphertext, nonce []byte) (dst []byte, err error) {
 	cipher, err := chacha20.NewUnauthenticatedCipher(key, nonce)
 	if err != nil {
 		return nil, err
 	}
 
-	dst = make([]byte, len(ciphertext))
-	cipher.XORKeyStream(dst, ciphertext)
+	dst := make([]byte, len(plaintext))
+	cipher.XORKeyStream(dst, plaintext)
+
+	return slices.Concat(nonce, dst), nil
+}
+
+func Xchacha20XORDecrypt(payload, key []byte) ([]byte, error) {
+	nonce, encryptedData := payload[:chacha20.NonceSizeX], payload[chacha20.NonceSizeX:]
+
+	cipher, err := chacha20.NewUnauthenticatedCipher(key, nonce)
+	if err != nil {
+		return nil, err
+	}
+
+	dst := make([]byte, len(encryptedData))
+	cipher.XORKeyStream(dst, encryptedData)
 
 	return dst, nil
 }
