@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"testing"
 
+	"golang.org/x/crypto/chacha20"
 	"golang.org/x/crypto/chacha20poly1305"
 )
 
@@ -95,5 +96,71 @@ func TestXchacha20XOR(t *testing.T) {
 
 	if !bytes.Equal(plaintext, r) {
 		t.Error("not Equal")
+	}
+}
+
+// 复用 src 内存进行 XOR
+func TestXchacha20MemUsage(t *testing.T) {
+	ori := []byte("hello world") // for Comparison
+	src := []byte("hello world")
+
+	key := make([]byte, chacha20poly1305.KeySize)
+	if _, err := rand.Read(key); err != nil {
+		t.Error(err)
+		return
+	}
+
+	nonce := make([]byte, chacha20.NonceSizeX)
+	if _, err := rand.Read(nonce); err != nil {
+		t.Error(err)
+		return
+	}
+
+	cipher, err := chacha20.NewUnauthenticatedCipher(key, nonce)
+	if err != nil {
+		t.Error(err)
+		return
+	}
+
+	// 正常不复用 src 的内存
+	ct := make([]byte, len(src))
+	cipher.XORKeyStream(ct, src)
+	if !bytes.Equal(ori, src) {
+		t.Error("src: Not Equal")
+	}
+
+	// ERROR: 没有重置 counter, 结果错误.
+	dst := make([]byte, len(ct))
+	cipher.XORKeyStream(dst, ct)
+	if !bytes.Equal(ori, dst) {
+		t.Error("Counter Not Reset: Not Equal")
+	}
+
+	// OK: 重置 counter, 结果正确.
+	c2, _ := chacha20.NewUnauthenticatedCipher(key, nonce)
+	dst2 := make([]byte, len(ct))
+	c2.XORKeyStream(dst2, ct)
+	if !bytes.Equal(ori, dst2) {
+		t.Error("Counter Reset: Not Equal")
+	}
+
+	// VVI: 结果不对, 因为 cipher 有 counter 计数器. 第一次 XOR 加密之后, counter 需要重置才能 XOR 解密.
+	for range 2 {
+		// OK: 重置 counter, 结果正确.
+		c3, _ := chacha20.NewUnauthenticatedCipher(key, nonce)
+		c3.XORKeyStream(src, src)
+	}
+	if !bytes.Equal(ori, src) {
+		t.Error("Counter Reset: Not Equal")
+	}
+
+	// ERROR: 手动重置 counter
+	// cipher.SetCounter(0)  // chacha20: SetCounter attempted to rollback counter
+
+	// ERROR: 没有重置 counter, 结果错误.
+	cipher.XORKeyStream(src, src)
+	cipher.XORKeyStream(src, src)
+	if !bytes.Equal(ori, src) {
+		t.Error("Counter Not Reset: Not Equal")
 	}
 }
